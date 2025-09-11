@@ -1,0 +1,20 @@
+{
+  "localeCode": "en-US",
+  "authors": [
+    "LeCloutPanda"
+  ],
+  "messages": {
+    "Settings.ContactSorter.Enabled.Key": "Enabled",
+    "Settings.ContactSorter.Enabled.Description": "Global enable state of mod.",
+    "Settings.ContactSorter.PrioritizeResoniteAccount.Key": "Prioritize Resonite Account",
+    "Settings.ContactSorter.PrioritizeResoniteAccount.Description": "Force Resonite Account to be towards top of list.",
+    "Settings.ContactSorter.PrioritizeLocalAccount.Key": "Prioritize User Account",
+    "Settings.ContactSorter.PrioritizeLocalAccount.Description": "Force User Account to be towards top of list.",
+    "Settings.ContactSorter.AlphabeticalSort.Key": "Sort list Alphabetically",
+    "Settings.ContactSorter.AlphabeticalSort.Description": "Sort items Alphabetically after main sort.",
+    "Settings.ContactSorter.FilterContactRequestsSeperately.Key": "Filter contact requests seperately",
+    "Settings.ContactSorter.FilterContactRequestsSeperately.Description": "Push contact requests to towards top of list.",
+    "Settings.ContactSorter.ShowOfflineContacts.Key": "Show Offline contacts",
+    "Settings.ContactSorter.ShowOfflineContacts.Description": "Show/Hide contacts that are offline freeing up visual space."
+  }
+}
