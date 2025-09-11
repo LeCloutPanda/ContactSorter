@@ -3,7 +3,6 @@ using BepInEx.Configuration;
 using BepInEx.Logging;
 using BepInEx.NET.Common;
 using BepInExResoniteShim;
-using BepisLocaleLoader;
 using FrooxEngine;
 using FrooxEngine.UIX;
 using HarmonyLib;
@@ -18,11 +17,19 @@ public class Plugin : BasePlugin
     internal static new ManualLogSource? Log;
 
     private static ConfigEntry<bool> ENABLED;
-    private static ConfigEntry<bool> PRIORITIZE_RESONITE_ACCOUNT;
-    private static ConfigEntry<bool> PRIORITIZE_LOCAL_ACCOUNT;
     private static ConfigEntry<bool> ALPHABETICAL_SORT;
-    private static ConfigEntry<bool> FILTER_CONTACT_REQUESTS_SEPERATELY;
     private static ConfigEntry<bool> SHOW_OFFLINE_CONTACTS;
+
+    private static ConfigEntry<int> MESSAGED_PRIORITY;
+    private static ConfigEntry<int> RESONITE_PRIORITY;
+    private static ConfigEntry<int> SELF_PRIORITY;
+    private static ConfigEntry<int> SOCIABLE_PRIORITY;
+    private static ConfigEntry<int> ONLINE_PRIORITY;
+    private static ConfigEntry<int> BUSY_PRIORITY;
+    private static ConfigEntry<int> AWAY_PRIORITY;
+    private static ConfigEntry<int> OFFLINE_PRIORITY;
+    private static ConfigEntry<int> HEADLESS_PRIORITY;
+    private static ConfigEntry<int> CONTACT_REQUEST_ORDER;
 
     public override void Load()
     {
@@ -30,12 +37,20 @@ public class Plugin : BasePlugin
 
         HarmonyInstance.PatchAll();
 
-        ENABLED = Config.Bind("Contact Sorter", "Setting.ContactSorter.Enabled.Key", false, "Setting.ContactSorter.Enabled.Description");
-        PRIORITIZE_RESONITE_ACCOUNT = Config.Bind("Contact Sorter", "Setting.ContactSorter.PrioritizeResoniteAccount.Key", false, "Setting.ContactSorter.PrioritizeResoniteAccount.Description");
-        PRIORITIZE_LOCAL_ACCOUNT = Config.Bind("Contact Sorter", "Setting.ContactSorter.PrioritizeLocalAccount.Key", false, "Setting.ContactSorter.PrioritizeLocalAccount.Description");
-        ALPHABETICAL_SORT = Config.Bind("Contact Sorter", "Setting.ContactSorter.AlphabeticalSort.Key", false, "Setting.ContactSorter.AlphabeticalSort.Description");
-        FILTER_CONTACT_REQUESTS_SEPERATELY = Config.Bind("Contact Sorter", "Setting.ContactSorter.FilterContactRequestsSeperately.Key", false, "Setting.ContactSorter.FilterContactRequestsSeperately.Description");
-        SHOW_OFFLINE_CONTACTS = Config.Bind("Contact Sorter", "Setting.ContactSorter.ShowOfflineContacts.Key", false, "Setting.ContactSorter.ShowOfflineContacts.Description");
+        ENABLED = Config.Bind("Toggles", "ENABLED", false, "Enable the mod.");
+        ALPHABETICAL_SORT = Config.Bind("Toggles", "ALPHABETICAL_SORT", false, "Alphabetically sort users between groupings.");
+        SHOW_OFFLINE_CONTACTS = Config.Bind("Toggles", "SHOW_OFFLINE_CONTACTS", false, "Show offline contancts in list.");
+
+        MESSAGED_PRIORITY = Config.Bind("Orders", "MESSAGED_PRIORITY", 1337, "MESSAGED_PRIORITY DESCRIPTION");
+        RESONITE_PRIORITY = Config.Bind("Orders", "RESONITE_PRIORITY", 420, "RESONITE_PRIORITY DESCRIPTION");
+        SELF_PRIORITY = Config.Bind("Orders", "SELF_PRIORITY", 69, "SELF_PRIORITY DESCRIPTION");
+        SOCIABLE_PRIORITY = Config.Bind("Orders", "SOCIABLE_PRIORITY", 60, "SOCIABLE_PRIORITY DESCRIPTION");
+        ONLINE_PRIORITY = Config.Bind("Orders", "ONLINE_PRIORITY", 50, "ONLINE_PRIORITY DESCRIPTION");
+        BUSY_PRIORITY = Config.Bind("Orders", "BUSY_PRIORITY", 40, "BUSY_PRIORITY DESCRIPTION");
+        AWAY_PRIORITY = Config.Bind("Orders", "AWAY_PRIORITY", 30, "AWAY_PRIORITY DESCRIPTION");
+        OFFLINE_PRIORITY = Config.Bind("Orders", "OFFLINE_PRIORITY", 0, "OFFLINE_PRIORITY DESCRIPTION");
+        HEADLESS_PRIORITY = Config.Bind("Orders", "HEADLESS_PRIORITY", 20, "HEADLESS_PRIORITY DESCRIPTION");
+        CONTACT_REQUEST_ORDER = Config.Bind("Orders", "CONTACT_REQUEST_ORDER", 10, "CONTACT_REQUEST_ORDER DESCRIPTION");
     }
 
     [HarmonyPatch(typeof(ContactsDialog), "OnCommonUpdate")]
@@ -81,25 +96,26 @@ public class Plugin : BasePlugin
         var status = c.Data.CurrentStatus.OnlineStatus;
         var sessionType = c.Data.CurrentStatus.SessionType;
 
-        // Prioritize Resonite account
-        if (PRIORITIZE_RESONITE_ACCOUNT.Value) if (c.Data.Contact.ContactUserId == "U-Resonite") return 420;
-        // Prioritize Local account
-        if (PRIORITIZE_LOCAL_ACCOUNT.Value) if (c.Data.Contact.IsSelfContact) return 69;
-        // Place contact requests above Sociable Players
-        if (FILTER_CONTACT_REQUESTS_SEPERATELY.Value) if (c.Data.Contact.IsContactRequest) return 50;
-
+        // Place users who messaged towards the top giving them insane priority
+        if (c.HasMessages) return MESSAGED_PRIORITY.Value;
         // Place headless accounts above offline/invisible players
-        if (sessionType == UserSessionType.Headless) return 2;
+        if (sessionType == UserSessionType.Headless) return HEADLESS_PRIORITY.Value;
+        // Prioritize Resonite account
+        if (RESONITE_PRIORITY.Value != -1) if (c.Data.Contact.ContactUserId == "U-Resonite") return RESONITE_PRIORITY.Value;
+        // Prioritize Local account
+        if (SELF_PRIORITY.Value != -1) if (c.Data.Contact.IsSelfContact) return SELF_PRIORITY.Value;
+        // Place contact requests above Sociable Players
+        if (CONTACT_REQUEST_ORDER.Value != -1) if (c.Data.Contact.IsContactRequest) return CONTACT_REQUEST_ORDER.Value;
 
         // Basic sorting
         return status switch
         {
-            OnlineStatus.Sociable => 6,
-            OnlineStatus.Online => 5,
-            OnlineStatus.Busy => 4,
-            OnlineStatus.Away => 3,
-            OnlineStatus.Invisible => 1,
-            OnlineStatus.Offline => 0,
+            OnlineStatus.Sociable => SOCIABLE_PRIORITY.Value,
+            OnlineStatus.Online => ONLINE_PRIORITY.Value,
+            OnlineStatus.Busy => BUSY_PRIORITY.Value,
+            OnlineStatus.Away => AWAY_PRIORITY.Value,
+            OnlineStatus.Invisible => OFFLINE_PRIORITY.Value,
+            OnlineStatus.Offline => OFFLINE_PRIORITY.Value,
             _ => 0
         };
     }
