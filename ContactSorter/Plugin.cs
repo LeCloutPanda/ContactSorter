@@ -37,9 +37,9 @@ public class Plugin : BasePlugin
 
         HarmonyInstance.PatchAll();
 
-        ENABLED = Config.Bind("Toggles", "ENABLED", false, "Enable the mod.");
-        ALPHABETICAL_SORT = Config.Bind("Toggles", "ALPHABETICAL_SORT", false, "Alphabetically sort users between groupings.");
-        SHOW_OFFLINE_CONTACTS = Config.Bind("Toggles", "SHOW_OFFLINE_CONTACTS", false, "Show offline contancts in list.");
+        ENABLED = Config.Bind("Toggles", "ENABLED", true, "Enable the mod.");
+        ALPHABETICAL_SORT = Config.Bind("Toggles", "ALPHABETICAL_SORT", true, "Alphabetically sort users between groupings.");
+        SHOW_OFFLINE_CONTACTS = Config.Bind("Toggles", "SHOW_OFFLINE_CONTACTS", true, "Show offline contancts in list.");
 
         MESSAGED_PRIORITY = Config.Bind("Orders", "MESSAGED_PRIORITY", 1337, "MESSAGED_PRIORITY DESCRIPTION");
         RESONITE_PRIORITY = Config.Bind("Orders", "RESONITE_PRIORITY", 420, "RESONITE_PRIORITY DESCRIPTION");
