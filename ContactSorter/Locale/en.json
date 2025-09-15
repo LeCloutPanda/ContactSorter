@@ -4,6 +4,8 @@
     "LeCloutPanda"
   ],
   "messages": {
+    "ContactSorter.UNPIN_CONTACT": "Unpin Contact",
+    "ContactSorter.PIN_CONTACT": "Pin Contact",
     "Settings.ContactSorter.Enabled.Key": "Enabled",
     "Settings.ContactSorter.Enabled.Description": "Global enable state of mod.",
     "Settings.ContactSorter.PrioritizeResoniteAccount.Key": "Prioritize Resonite Account",
