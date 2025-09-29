@@ -1,22 +1,59 @@
 {
   "localeCode": "en-US",
-  "authors": [
-    "LeCloutPanda"
-  ],
+  "authors": [ "LeCloutPanda" ],
   "messages": {
-    "ContactSorter.UNPIN_CONTACT": "Unpin Contact",
-    "ContactSorter.PIN_CONTACT": "Pin Contact",
-    "Settings.ContactSorter.Enabled.Key": "Enabled",
-    "Settings.ContactSorter.Enabled.Description": "Global enable state of mod.",
-    "Settings.ContactSorter.PrioritizeResoniteAccount.Key": "Prioritize Resonite Account",
-    "Settings.ContactSorter.PrioritizeResoniteAccount.Description": "Force Resonite Account to be towards top of list.",
-    "Settings.ContactSorter.PrioritizeLocalAccount.Key": "Prioritize User Account",
-    "Settings.ContactSorter.PrioritizeLocalAccount.Description": "Force User Account to be towards top of list.",
-    "Settings.ContactSorter.AlphabeticalSort.Key": "Sort list Alphabetically",
-    "Settings.ContactSorter.AlphabeticalSort.Description": "Sort items Alphabetically after main sort.",
-    "Settings.ContactSorter.FilterContactRequestsSeperately.Key": "Filter contact requests seperately",
-    "Settings.ContactSorter.FilterContactRequestsSeperately.Description": "Push contact requests to towards top of list.",
-    "Settings.ContactSorter.ShowOfflineContacts.Key": "Show Offline contacts",
-    "Settings.ContactSorter.ShowOfflineContacts.Description": "Show/Hide contacts that are offline freeing up visual space."
+    "Settings.dev.lecloutpanda.contactsorter": "Contact Sorter",
+    "Settings.dev.lecloutpanda.contactsorter.Breadcrumb": "Contact Sorter",
+
+    "Settings.dev.lecloudpands.contactsorter.Pin": "Pin",
+    "Settings.dev.lecloudpands.contactsorter.Unpin": "Unpin",
+
+    "Settings.dev.lecloutpanda.contactsorter.Toggles.Enabled": "Enabled",
+    "Settings.dev.lecloutpanda.contactsorter.Toggles.Enabled.Description": "Enable the mod.",
+
+    "Settings.dev.lecloutpanda.contactsorter.Toggles.AlphabeticalSort": "Aphabetical Sort",
+    "Settings.dev.lecloutpanda.contactsorter.Toggles.AlphabeticalSort.Description": "Alphabetically sort users between groupings.",
+
+    "Settings.dev.lecloutpanda.contactsorter.Toggles.ShowOfflineContacts": "Show Offline Contacts",
+    "Settings.dev.lecloutpanda.contactsorter.Toggles.ShowOfflineContacts.Description": "Whether or not to show offline contacts in contact list.",
+
+    "Settings.dev.lecloutpanda.contactsorter.Toggles.AddPinButton": "Add Pin Button",
+    "Settings.dev.lecloutpanda.contactsorter.Toggles.AddPinButton.Description": "Adds a pin button to the contact.",
+
+    "Settings.dev.lecloutpanda.contactsorter.Orders.MessagedPriority": "Messaged Priority",
+    "Settings.dev.lecloutpanda.contactsorter.Orders.MessagedPriority.Description": "Contact with a message priority (Default is 1337).",
+
+    "Settings.dev.lecloutpanda.contactsorter.Orders.PinnedPriority": "Pinned Priority",
+    "Settings.dev.lecloutpanda.contactsorter.Orders.PinnedPriority.Description": "Pinned contact priority (Default is 720). Disabled at -1.",
+
+    "Settings.dev.lecloutpanda.contactsorter.Orders.ResonitePriority": "Resonite Priority",
+    "Settings.dev.lecloutpanda.contactsorter.Orders.ResonitePriority.Description": "Resonite account priority (Default is 420). Disabled at -1.",
+
+    "Settings.dev.lecloutpanda.contactsorter.Orders.SelfPriority": "Self Priority",
+    "Settings.dev.lecloutpanda.contactsorter.Orders.SelfPriority.Description": "Self priority (Default is 69). Disabled at -1.",
+
+    "Settings.dev.lecloutpanda.contactsorter.Orders.SociablePriority": "Sociable Priority",
+    "Settings.dev.lecloutpanda.contactsorter.Orders.SociablePriority.Description": "Sociable priority (Default is 60).",
+
+    "Settings.dev.lecloutpanda.contactsorter.Orders.OnlinePriority": "Online Priority",
+    "Settings.dev.lecloutpanda.contactsorter.Orders.OnlinePriority.Description": "Online priority (Default is 50).",
+
+    "Settings.dev.lecloutpanda.contactsorter.Orders.BusyPriority": "Busy Priority",
+    "Settings.dev.lecloutpanda.contactsorter.Orders.BusyPriority.Description": "Busy priority (Default is 40).",
+
+    "Settings.dev.lecloutpanda.contactsorter.Orders.AwayPriority": "Away Priority",
+    "Settings.dev.lecloutpanda.contactsorter.Orders.AwayPriority.Description": "Away priority (Default is 30).",
+
+    "Settings.dev.lecloutpanda.contactsorter.Orders.HeadlessPriority": "Headless Priority",
+    "Settings.dev.lecloutpanda.contactsorter.Orders.HeadlessPriority.Description": "Headless priority (Default is 20).",
+
+    "Settings.dev.lecloutpanda.contactsorter.Orders.ContactRequestPriority": "Contact Request Priority",
+    "Settings.dev.lecloutpanda.contactsorter.Orders.ContactRequestPriority.Description": "Contact request priority (Default is 10). Disabled at -1.",
+
+    "Settings.dev.lecloutpanda.contactsorter.Orders.OfflinePriority": "Offline Priority",
+    "Settings.dev.lecloutpanda.contactsorter.Orders.OfflinePriority.Description": "Offline priority (Default is 0).",
+
+    "Settings.dev.lecloutpanda.contactsorter.Misc.PinnedContacts": "Pinned Contacts",
+    "Settings.dev.lecloutpanda.contactsorter.Misc.PinnedContacts.Description": "',' seperated list of U-UserIds or Usernames that you want pinned based on PINNED_PRIORITY."
   }
 }
