@@ -4,7 +4,7 @@ schemaVersion = "0.0.1"
 [package]
 namespace = "LeCloutPanda"
 name = "ContactSorter" 
-versionNumber = "1.0.0"
+versionNumber = "1.2.0"
 description = "Sort your contacts in a way that makes sense."
 websiteUrl = "https://github.com/lecloutpanda/contactsorter"
 containsNsfwContent = false
@@ -26,8 +26,12 @@ source = "./ContactSorter/bin/Release/ContactSorter.pdb"
 target = "plugins/ContactSorter/"
 
 [[build.copy]]
-source = "./CHANGELOG.md"
-target = "/"
+source = "./ContactSorter/Locale"
+target = "plugins/ContactSorter/Locale"
+
+# [[build.copy]]
+# source = "./CHANGELOG.md"
+# target = "/"
 
 [[build.copy]]
 source = "./LICENSE"

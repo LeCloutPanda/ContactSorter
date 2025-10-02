@@ -1,2 +1,0 @@
-# Changelog
-Initial release of v1.0.0

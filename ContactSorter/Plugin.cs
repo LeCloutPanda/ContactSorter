@@ -52,7 +52,7 @@ public class Plugin : BasePlugin
         ENABLED = Config.Bind("Toggles", "Enabled", true, new ConfigDescription("Enable the mod.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Toggles.Enabled", "Settings.dev.lecloutpanda.contactsorter.Toggles.Enabled.Description")));
         ALPHABETICAL_SORT = Config.Bind("Toggles", "Alphabetical Sort", true, new ConfigDescription("Alphabetically sort users between groupings.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Toggles.AlphabeticalSort", "Settings.dev.lecloutpanda.contactsorter.Toggles.AlphabeticalSort.Description")));
         SHOW_OFFLINE_CONTACTS = Config.Bind("Toggles", "Show offline users", true, new ConfigDescription("Show offline contacts in list.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Toggles.ShowOfflineContacts", "Settings.dev.lecloutpanda.contactsorter.Toggles.ShowOfflineContacts.Description")));
-        ADD_PIN_BUTTON = Config.Bind("Toggles", "ADD_PIN_BUTTON", true, new ConfigDescription("Adds a pin button to the contact.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Toggles.AddPinButton", "Settings.dev.lecloutpanda.contactsorter.Toggles.AddPinButton.Description")));
+        ADD_PIN_BUTTON = Config.Bind("Toggles", "Add Pin Button", true, new ConfigDescription("Adds a pin button to the contact.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Toggles.AddPinButton", "Settings.dev.lecloutpanda.contactsorter.Toggles.AddPinButton.Description")));
 
         MESSAGED_PRIORITY = Config.Bind("Orders", "MESSAGED_PRIORITY", 1337, new ConfigDescription("Contact with a message priority (Default is 1337).", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Orders.MessagedPriority", "Settings.dev.lecloutpanda.contactsorter.Orders.MessagedPriority.Description")));
         PINNED_PRIORITY = Config.Bind("Orders", "PINNED_PRIORITY", 720, new ConfigDescription("Pinned contact priority (Default is 720)\nDisabled at -1.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Orders.PinnedPriority", "Settings.dev.lecloutpanda.contactsorter.Orders.PinnedPriority.Description")));
@@ -89,26 +89,45 @@ public class Plugin : BasePlugin
             if (!__instance.World.IsUserspace()) return;
             if (!____searchBar.Target.TargetString.IsNullOrWhiteSpace()) return;
 
+            try { __instance.Slot.RunInUpdates(3, () => { TriggerSort(__instance, ____listRoot.Slot); }); }
+            catch { ___sortList = true; }
+        }
+
+        // Fix for issue #5713 (https://github.com/Yellow-Dog-Man/Resonite-Issues/issues/5713)
+        [HarmonyPatch("AddContactItem")]
+        [HarmonyPostfix]
+        private static void SetSearchResultsPostfix(ContactsDialog __instance, List<ContactItem> ____searchResultItems, SyncRef<TextField> ____searchBar, SyncRef<Slot> ____listRoot, ref bool ___sortList, ref ContactItem __result)
+        {
+            if (!ENABLED.Value) return;
+            if (!__instance.World.IsUserspace()) return;
+            if (!____searchBar.Target.TargetString.IsNullOrWhiteSpace()) return;
+
             try
             {
-                __instance.Slot.RunInUpdates(3, () =>
+                for (int i = 0; i < ____searchResultItems.Count; i++)
                 {
-                    List<ContactItem> contactItems = SortContacts(____listRoot.Slot.GetComponentsInChildren<ContactItem>());
-                    for (int i = 0; i < contactItems.Count; i++)
-                    {
-                        var item = contactItems[i];
-                        item.Slot.OrderOffset = (long)i * 100;
-                        if (item.Data.CurrentStatus.OnlineStatus == OnlineStatus.Offline)
-                        {
-                            item.Slot[0].ActiveSelf = SHOW_OFFLINE_CONTACTS.Value;
-                            item.Slot.GetComponent<LayoutElement>().Enabled = SHOW_OFFLINE_CONTACTS.Value;
-                        }
-                    }
-                });
+                    var item = ____searchResultItems[i];
+                    if (item.Contact.ContactStatus == ContactStatus.SearchResult && item != __result) item.Slot.Destroy();
+                }
+                ____searchResultItems.Clear();
+                ____searchResultItems.Add(__result);
             }
-            catch
+            catch { ___sortList = true; }
+        }
+
+
+        static void TriggerSort(ContactsDialog instance, Slot listRoot)
+        {
+            List<ContactItem> contactItems = SortContacts(listRoot.GetComponentsInChildren<ContactItem>());
+            for (int i = 0; i < contactItems.Count; i++)
             {
-                ___sortList = true;
+                var item = contactItems[i];
+                item.Slot.OrderOffset = (long)i * 100;
+                //if ((item.Data.CurrentStatus?.OnlineStatus ?? OnlineStatus.Offline) == OnlineStatus.Offline)
+                //{
+                //    item.Slot[0].ActiveSelf = SHOW_OFFLINE_CONTACTS.Value;
+                //    item.Slot.GetComponent<LayoutElement>().Enabled = SHOW_OFFLINE_CONTACTS.Value;
+                //}
             }
         }
 
@@ -146,39 +165,45 @@ public class Plugin : BasePlugin
 
     public static List<ContactItem> SortContacts(List<ContactItem> contacts)
     {
-        if (ALPHABETICAL_SORT.Value) return contacts.OrderByDescending(GetPriority).ThenBy(c => c.Username).ToList();
-
-        return contacts.OrderByDescending(GetPriority).ToList();
+        if (ALPHABETICAL_SORT.Value) return contacts.OrderByDescending(c => GetPriority(c)).ThenBy(c => c.Username).ToList();
+        else return contacts.OrderByDescending(c => GetPriority(c)).ToList();
     }
 
     private static int GetPriority(ContactItem c)
     {
-        var status = c.Data.CurrentStatus.OnlineStatus;
-        var sessionType = c.Data.CurrentStatus.SessionType;
-        // Place users who messaged towards the top giving them insane priority
-        if (c.HasMessages) return MESSAGED_PRIORITY.Value;
-        // Place pinned U-UserIds/Usernames at top below has messages
-        if (PINNED_PRIORITY.Value != -1 && IsPinned(c.Contact)) return PINNED_PRIORITY.Value;
-        // Place headless accounts above offline/invisible players
-        if (sessionType == UserSessionType.Headless) return HEADLESS_PRIORITY.Value;
-        // Prioritize Resonite account
-        if (RESONITE_PRIORITY.Value != -1) if (c.Data.Contact.ContactUserId == "U-Resonite") return RESONITE_PRIORITY.Value;
-        // Prioritize Local account
-        if (SELF_PRIORITY.Value != -1) if (c.Data.Contact.IsSelfContact) return SELF_PRIORITY.Value;
-        // Place contact requests above Sociable Players
-        if (CONTACT_REQUEST_ORDER.Value != -1) if (c.Data.Contact.IsContactRequest) return CONTACT_REQUEST_ORDER.Value;
+        try
+        {           
+            var status = c.Data.CurrentStatus?.OnlineStatus ?? OnlineStatus.Offline;
+            var sessionType = c.Data.CurrentStatus?.SessionType ?? UserSessionType.Unknown;
+            // Place users who messaged towards the top giving them insane priority
+            if (c.HasMessages) return MESSAGED_PRIORITY.Value;
+            // Place pinned U-UserIds/Usernames at top below has messages
+            if (PINNED_PRIORITY.Value != -1 && (PINNED_CONTACTS.Value.Contains(c.Data.UserId) || PINNED_CONTACTS.Value.Contains(c.Username))) return PINNED_PRIORITY.Value;
+            // Place headless accounts above offline/invisible players
+            if (sessionType == UserSessionType.Headless) return HEADLESS_PRIORITY.Value;
+            // Prioritize Resonite account
+            if (RESONITE_PRIORITY.Value != -1) if (c.Data.Contact.ContactUserId == "U-Resonite") return RESONITE_PRIORITY.Value;
+            // Prioritize Local account
+            if (SELF_PRIORITY.Value != -1) if (c.Data.Contact.IsSelfContact) return SELF_PRIORITY.Value;
+            // Place contact requests above Sociable Players
+            if (CONTACT_REQUEST_ORDER.Value != -1) if (c.Data.Contact.IsContactRequest) return CONTACT_REQUEST_ORDER.Value;
 
-        // Basic sorting
-        return status switch
+            // Basic sorting
+            return status switch
+            {
+                OnlineStatus.Sociable => SOCIABLE_PRIORITY.Value,
+                OnlineStatus.Online => ONLINE_PRIORITY.Value,
+                OnlineStatus.Busy => BUSY_PRIORITY.Value,
+                OnlineStatus.Away => AWAY_PRIORITY.Value,
+                OnlineStatus.Invisible => OFFLINE_PRIORITY.Value,
+                OnlineStatus.Offline => OFFLINE_PRIORITY.Value,
+                _ => 0
+            };
+        }
+        catch
         {
-            OnlineStatus.Sociable  => SOCIABLE_PRIORITY.Value,
-            OnlineStatus.Online    => ONLINE_PRIORITY.Value,
-            OnlineStatus.Busy      => BUSY_PRIORITY.Value,
-            OnlineStatus.Away      => AWAY_PRIORITY.Value,
-            OnlineStatus.Invisible => OFFLINE_PRIORITY.Value,
-            OnlineStatus.Offline   => OFFLINE_PRIORITY.Value,
-            _                      => 0
-        };
+            return 0;
+        }
     }
 
     public class StringList : List<string>
