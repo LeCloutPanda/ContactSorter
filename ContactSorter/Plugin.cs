@@ -93,7 +93,9 @@ public class Plugin : BasePlugin
             catch { ___sortList = true; }
         }
 
+
         // Fix for issue #5713 (https://github.com/Yellow-Dog-Man/Resonite-Issues/issues/5713)
+        /*
         [HarmonyPatch("AddContactItem")]
         [HarmonyPostfix]
         private static void SetSearchResultsPostfix(ContactsDialog __instance, List<ContactItem> ____searchResultItems, SyncRef<TextField> ____searchBar, SyncRef<Slot> ____listRoot, ref bool ___sortList, ref ContactItem __result)
@@ -113,8 +115,7 @@ public class Plugin : BasePlugin
                 ____searchResultItems.Add(__result);
             }
             catch { ___sortList = true; }
-        }
-
+        }*/
 
         static void TriggerSort(ContactsDialog instance, Slot listRoot)
         {
