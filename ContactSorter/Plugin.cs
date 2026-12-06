@@ -1,4 +1,6 @@
-﻿using BepInEx;
+﻿using System.Reflection.Emit;
+using System.Runtime.CompilerServices;
+using BepInEx;
 using BepInEx.Configuration;
 using BepInEx.Logging;
 using BepInEx.NET.Common;
@@ -29,7 +31,10 @@ public class Plugin : BasePlugin
     private static ConfigEntry<bool> SHOW_OFFLINE_CONTACTS;
     private static ConfigEntry<bool> ADD_PIN_BUTTON;
     private static ConfigEntry<JoinableGrouping> JOINABLE_GROUPING;
+    private static ConfigEntry<bool> CREATE_CONTACT_ITEMS_IN_BATCHES;
 
+    private static ConfigEntry<int> BATCH_COUNT;
+    private static ConfigEntry<int> UPDATE_DELAY;
     private static ConfigEntry<int> MESSAGED_PRIORITY;
     private static ConfigEntry<int> PINNED_PRIORITY;
     private static ConfigEntry<int> RESONITE_PRIORITY;
@@ -56,13 +61,13 @@ public class Plugin : BasePlugin
             ConvertToString = (obj, _) => ((StringList)obj).ToString()
         });
 
-        HarmonyInstance.PatchAll();
-
         ENABLED = Config.Bind("Toggles", "Enabled", true, new ConfigDescription("Enable the mod.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Toggles.Enabled", "Settings.dev.lecloutpanda.contactsorter.Toggles.Enabled.Description")));
         ALPHABETICAL_SORT = Config.Bind("Toggles", "Alphabetical Sort", true, new ConfigDescription("Alphabetically sort users between groupings.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Toggles.AlphabeticalSort", "Settings.dev.lecloutpanda.contactsorter.Toggles.AlphabeticalSort.Description")));
         SHOW_OFFLINE_CONTACTS = Config.Bind("Toggles", "Show offline users", true, new ConfigDescription("Show offline contacts in list.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Toggles.ShowOfflineContacts", "Settings.dev.lecloutpanda.contactsorter.Toggles.ShowOfflineContacts.Description")));
         ADD_PIN_BUTTON = Config.Bind("Toggles", "Add Pin Button", true, new ConfigDescription("Adds a pin button to the contact.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Toggles.AddPinButton", "Settings.dev.lecloutpanda.contactsorter.Toggles.AddPinButton.Description")));
         JOINABLE_GROUPING = Config.Bind("Toggles", "Joinable Grouping", JoinableGrouping.Off, new ConfigDescription("How Joinable contacts are grouped.\nOff: no special handling.\nWithinStatus: Joinable contacts are listed first inside their own status group.\nSeparateGroup: Joinable contacts are pulled into their own group (see JOINABLE_PRIORITY), sorted alphabetically if Alphabetical Sort is on, otherwise by online status.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Toggles.JoinableGrouping", "Settings.dev.lecloutpanda.contactsorter.Toggles.JoinableGrouping.Description")));
+        CREATE_CONTACT_ITEMS_IN_BATCHES = Config.Bind("Toggles", "Create Contacts in Batches", true, new ConfigDescription("Batch out the creation of Contact items into groups with adjustable update delay between batches.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.CreateContactsInBatches.Enabled", "Settings.dev.lecloutpanda.contactsorter.Toggles.CreateContactsInBatches.Description")));
+        
         MESSAGED_PRIORITY = Config.Bind("Orders", "MESSAGED_PRIORITY", 1337, new ConfigDescription("Contact with a message priority (Default is 1337).", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Orders.MessagedPriority", "Settings.dev.lecloutpanda.contactsorter.Orders.MessagedPriority.Description")));
         PINNED_PRIORITY = Config.Bind("Orders", "PINNED_PRIORITY", 720, new ConfigDescription("Pinned contact priority (Default is 720)\nDisabled at -1.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Orders.PinnedPriority", "Settings.dev.lecloutpanda.contactsorter.Orders.PinnedPriority.Description")));
         RESONITE_PRIORITY = Config.Bind("Orders", "RESONITE_PRIORITY", 420, new ConfigDescription("Resonite Account priority (Default is 420)\nDisabled at -1.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Orders.ResonitePriority", "Settings.dev.lecloutpanda.contactsorter.Orders.ResonitePriority.Description")));
@@ -77,6 +82,11 @@ public class Plugin : BasePlugin
         OFFLINE_PRIORITY = Config.Bind("Orders", "OFFLINE_PRIORITY", 0, new ConfigDescription("Offline priority (Default is 0).", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Orders.OfflinePriority", "Settings.dev.lecloutpanda.contactsorter.Orders.OfflinePriority.Description")));
 
         PINNED_CONTACTS = Config.Bind("Misc", "Pinned Contacts", new StringList(), new ConfigDescription("',' separated list of U-UserIds or Usernames that you want pinned based on PINNED_PRIORITY.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Misc.PinnedContacts", "Settings.dev.lecloutpanda.contactsorter.Misc.PinnedContacts.Description")));
+    
+        BATCH_COUNT = Config.Bind("Misc", "BATCH_COUNT", 5, new ConfigDescription("How many Contact items are generated per batch (Default is 5).", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Misc.BatchCount", "Settings.dev.lecloutpanda.contactsorter.Orders.BatchCount.Description")));
+        UPDATE_DELAY = Config.Bind("Misc", "UPDATE_DELAY", 1, new ConfigDescription("How many Updates till the next batch is processed (Default is 1).", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Misc.UpdateDelay", "Settings.dev.lecloutpanda.contactsorter.Orders.UpdateDelay.Description")));
+    
+        HarmonyInstance.PatchAll();
     }
 
     [HarmonyPatch(typeof(ContactsDialog))]
@@ -114,7 +124,8 @@ public class Plugin : BasePlugin
             }
         }
 
-        [HarmonyPatch("UpdateSelectedContactUI"), HarmonyPostfix]
+        [HarmonyPatch("UpdateSelectedContactUI")]
+        [HarmonyPostfix]
         private static void PinUserAdder(ContactsDialog __instance, UIBuilder ___actionsUi)
         {
             if (!ADD_PIN_BUTTON.Value) return;
@@ -141,6 +152,88 @@ public class Plugin : BasePlugin
 
                 PINNED_CONTACTS.Value = pinnedContacts;
             };
+        }
+
+        [HarmonyPatch("OnAttach")]
+        [HarmonyTranspiler]
+        private static IEnumerable<CodeInstruction> Transpiler(IEnumerable<CodeInstruction> instructions)
+        {
+            var enumerate = AccessTools.Method(typeof(ContactManager), nameof(ContactManager.ForeachContactData));
+            var code = instructions.ToList();
+            var call = code.Single(op => op.Calls(enumerate));
+            call.opcode = OpCodes.Call;
+            call.operand = new Action<ContactManager, Action<ContactData>>(Start).Method;
+            return code;
+        }
+
+        private static void Start(ContactManager manager, Action<ContactData> update)
+        {
+            if (update.Target is not ContactsDialog dialog) { manager.ForeachContactData(update); return; }
+
+            var contacts = new List<ContactData>();
+            manager.ForeachContactData(contacts.Add);
+            int next = 0;
+
+            void Step()
+            {
+                if (dialog.IsRemoved) return;
+                
+                if (!dialog.Slot.IsActive) 
+                { 
+                    dialog.RunInUpdates(1, Step); 
+                    return; 
+                }   
+                
+                for (int n = 0; n < Math.Max(1, BATCH_COUNT.Value) && next < contacts.Count; n++, next++)
+                {
+                    var data = contacts[next];
+                    if (ReferenceEquals(manager.GetContact(data.UserId), data.Contact)) update(data);
+                }
+                if (next < contacts.Count) dialog.RunInUpdates(Math.Max(1, UPDATE_DELAY.Value), Step);
+            }
+            dialog.RunInUpdates(1, Step);
+        }
+
+        private static readonly ConditionalWeakTable<ContactsDialog, StrongBox<int>> SearchPasses = new();
+
+        [HarmonyPatch("SearchTextChanged", typeof(TextEditor))]
+        [HarmonyPrefix]
+        private static void SearchPrefix(ref Dictionary<string, ContactItem> ____contactItems, out Dictionary<string, ContactItem> __state)
+        {
+            __state = ____contactItems;
+            ____contactItems = []; 
+        }
+
+        [HarmonyPatch("SearchTextChanged", typeof(TextEditor))]
+        [HarmonyFinalizer]
+        private static Exception SearchFinalizer(ContactsDialog __instance, TextEditor editor,
+            ref Dictionary<string, ContactItem> ____contactItems, Dictionary<string, ContactItem> __state, Exception __exception)
+        {
+            ____contactItems = __state;
+            if (__exception != null) return __exception;
+
+            string term = editor.TargetString?.Trim().ToLower();
+            var pass = SearchPasses.GetValue(__instance, _ => new StrongBox<int>());
+            pass.Value = pass.Value + 1;
+            int id = pass.Value;                                    
+            var items = new List<ContactItem>(____contactItems.Values);
+            int next = 0;
+
+            void Step()
+            {
+                if (__instance.IsRemoved || pass.Value != id) return;
+                for (int n = 0; n < Math.Max(1, BATCH_COUNT.Value) && next < items.Count; n++, next++)
+                {
+                    var item = items[next];
+                    if (item.IsRemoved) continue;
+                    item.Slot.ActiveSelf = string.IsNullOrWhiteSpace(term)
+                        || item.Username.StartsWith(term, StringComparison.InvariantCultureIgnoreCase)
+                        || item.AlternateNames.Any(name => name.StartsWith(term, StringComparison.InvariantCulture));
+                }
+                if (next < items.Count) __instance.RunInUpdates(Math.Max(1, UPDATE_DELAY.Value), Step);
+            }
+            __instance.RunInUpdates(1, Step);  
+            return null;
         }
     }
 
