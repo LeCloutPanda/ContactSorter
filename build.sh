@@ -1,0 +1,1 @@
+dotnet build ./ContactSorter -c Release && tcli build

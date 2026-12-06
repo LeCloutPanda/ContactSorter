@@ -1,9 +1,9 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
   <PropertyGroup>
-    <Version>1.2.1</Version>
+    <Version>1.3.1</Version>
     <Authors>LeCloutPanda</Authors>
-    <TargetFramework>net9.0</TargetFramework>
+    <TargetFramework>net11.0</TargetFramework>
     <RepositoryUrl>https://github.com/lecloutpanda/ContactSorter</RepositoryUrl>
     <PackageId>dev.lecloutpanda.contactsorter</PackageId>
     <Product>ContactSorter</Product>
@@ -26,9 +26,9 @@
   <!-- Modding dependencies -->
   <ItemGroup>
     <PackageReference Include="BepInEx.NET.CoreCLR" Version="6.0.0-be.*" IncludeAssets="compile" />
-    <PackageReference Include="BepInEx.ResonitePluginInfoProps" Version="3.*" />
-    <PackageReference Include="ResoniteModding.BepInExResoniteShim" Version="0.8.*" />
-    <PackageReference Include="ResoniteModding.BepisLocaleLoader" Version="1.*" />
+    <PackageReference Include="BepInEx.ResonitePluginInfoProps" Version="3.*" PrivateAssets="all" />
+    <PackageReference Include="ResoniteModding.BepInExResoniteShim" Version="0.9.*" PrivateAssets="all" />
+    <PackageReference Include="ResoniteModding.BepisLocaleLoader" Version="1.*" PrivateAssets="all" />
   </ItemGroup>
 
   <!-- NuGet fallback stripped game references -->
@@ -38,18 +38,13 @@
 
   <!-- Local game references -->
   <ItemGroup Condition="Exists('$(GamePath)')">
-    <Reference Include="FrooxEngine">
-      <HintPath>$(GamePath)FrooxEngine.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Elements.Core">
-      <HintPath>$(GamePath)Elements.Core.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
-    <Reference Include="Renderite.Shared">
-      <HintPath>$(GamePath)Renderite.Shared.dll</HintPath>
-      <Private>False</Private>
-    </Reference>
+    <Reference Include="FrooxEngine" HintPath="$(GamePath)FrooxEngine.dll" Private="false" />
+    <Reference Include="FrooxEngine.Store" HintPath="$(GamePath)FrooxEngine.Store.dll" Private="false" />
+    <Reference Include="Elements.Core" HintPath="$(GamePath)Elements.Core.dll" Private="false" />
+    <Reference Include="Elements.Data" HintPath="$(GamePath)Elements.Data.dll" Private="false" />
+    <Reference Include="Elements.Assets" HintPath="$(GamePath)Elements.Assets.dll" Private="false" />
+    <Reference Include="SkyFrost.Base.Models" HintPath="$(GamePath)SkyFrost.Base.Models.dll" Private="false" />
+    <Reference Include="SkyFrost.Base" HintPath="$(GamePath)SkyFrost.Base.dll" Private="false" />
   </ItemGroup>
 
   <!-- Post-build copy to game plugins folder -->
