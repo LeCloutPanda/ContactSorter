@@ -24,6 +24,13 @@ public class Plugin : BasePlugin
         SeparateGroup
     }
 
+    private enum JoinState 
+    { 
+        None, 
+        AskToJoin, 
+        Join 
+    }
+
     internal static new ManualLogSource? Log;
 
     private static ConfigEntry<bool> ENABLED;
@@ -66,7 +73,7 @@ public class Plugin : BasePlugin
         SHOW_OFFLINE_CONTACTS = Config.Bind("Toggles", "Show offline users", true, new ConfigDescription("Show offline contacts in list.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Toggles.ShowOfflineContacts", "Settings.dev.lecloutpanda.contactsorter.Toggles.ShowOfflineContacts.Description")));
         ADD_PIN_BUTTON = Config.Bind("Toggles", "Add Pin Button", true, new ConfigDescription("Adds a pin button to the contact.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Toggles.AddPinButton", "Settings.dev.lecloutpanda.contactsorter.Toggles.AddPinButton.Description")));
         JOINABLE_GROUPING = Config.Bind("Toggles", "Joinable Grouping", JoinableGrouping.Off, new ConfigDescription("How Joinable contacts are grouped.\nOff: no special handling.\nWithinStatus: Joinable contacts are listed first inside their own status group.\nSeparateGroup: Joinable contacts are pulled into their own group (see JOINABLE_PRIORITY), sorted alphabetically if Alphabetical Sort is on, otherwise by online status.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Toggles.JoinableGrouping", "Settings.dev.lecloutpanda.contactsorter.Toggles.JoinableGrouping.Description")));
-        CREATE_CONTACT_ITEMS_IN_BATCHES = Config.Bind("Toggles", "Create Contacts in Batches", true, new ConfigDescription("Batch out the creation of Contact items into groups with adjustable update delay between batches.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.CreateContactsInBatches.Enabled", "Settings.dev.lecloutpanda.contactsorter.Toggles.CreateContactsInBatches.Description")));
+        CREATE_CONTACT_ITEMS_IN_BATCHES = Config.Bind("Toggles", "Create Contacts in Batches", true, new ConfigDescription("Batch out the creation of Contact items into groups with adjustable update delay between batches.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Toggles.CreateContactsInBatches.Enabled", "Settings.dev.lecloutpanda.contactsorter.Toggles.CreateContactsInBatches.Description")));
         
         MESSAGED_PRIORITY = Config.Bind("Orders", "MESSAGED_PRIORITY", 1337, new ConfigDescription("Contact with a message priority (Default is 1337).", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Orders.MessagedPriority", "Settings.dev.lecloutpanda.contactsorter.Orders.MessagedPriority.Description")));
         PINNED_PRIORITY = Config.Bind("Orders", "PINNED_PRIORITY", 720, new ConfigDescription("Pinned contact priority (Default is 720)\nDisabled at -1.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Orders.PinnedPriority", "Settings.dev.lecloutpanda.contactsorter.Orders.PinnedPriority.Description")));
@@ -83,8 +90,8 @@ public class Plugin : BasePlugin
 
         PINNED_CONTACTS = Config.Bind("Misc", "Pinned Contacts", new StringList(), new ConfigDescription("',' separated list of U-UserIds or Usernames that you want pinned based on PINNED_PRIORITY.", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Misc.PinnedContacts", "Settings.dev.lecloutpanda.contactsorter.Misc.PinnedContacts.Description")));
     
-        BATCH_COUNT = Config.Bind("Misc", "BATCH_COUNT", 5, new ConfigDescription("How many Contact items are generated per batch (Default is 5).", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Misc.BatchCount", "Settings.dev.lecloutpanda.contactsorter.Orders.BatchCount.Description")));
-        UPDATE_DELAY = Config.Bind("Misc", "UPDATE_DELAY", 1, new ConfigDescription("How many Updates till the next batch is processed (Default is 1).", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Misc.UpdateDelay", "Settings.dev.lecloutpanda.contactsorter.Orders.UpdateDelay.Description")));
+        BATCH_COUNT = Config.Bind("Misc", "Creation Batch Count", 5, new ConfigDescription("", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Misc.BatchCount", "Settings.dev.lecloutpanda.contactsorter.Misc.BatchCount.Description")));
+        UPDATE_DELAY = Config.Bind("Misc", "Creation Update Delay", 1, new ConfigDescription("How many Updates till the next batch is processed (Default/Min is 1).", null, new ConfigLocale("Settings.dev.lecloutpanda.contactsorter.Misc.UpdateDelay", "Settings.dev.lecloutpanda.contactsorter.Misc.UpdateDelay.Description")));
     
         HarmonyInstance.PatchAll();
     }
@@ -187,11 +194,16 @@ public class Plugin : BasePlugin
                 for (int n = 0; n < Math.Max(1, BATCH_COUNT.Value) && next < contacts.Count; n++, next++)
                 {
                     var data = contacts[next];
-                    if (ReferenceEquals(manager.GetContact(data.UserId), data.Contact)) update(data);
+                    if (ReferenceEquals(manager.GetContact(data.UserId), data.Contact)) 
+                    
+                    for (int i = 0; i < 5; i++)
+                    {
+                        update(data);
+                    } 
                 }
                 if (next < contacts.Count) dialog.RunInUpdates(Math.Max(1, UPDATE_DELAY.Value), Step);
             }
-            dialog.RunInUpdates(1, Step);
+            Step();
         }
 
         private static readonly ConditionalWeakTable<ContactsDialog, StrongBox<int>> SearchPasses = new();
@@ -232,7 +244,7 @@ public class Plugin : BasePlugin
                 }
                 if (next < items.Count) __instance.RunInUpdates(Math.Max(1, UPDATE_DELAY.Value), Step);
             }
-            __instance.RunInUpdates(1, Step);  
+            Step();  
             return null;
         }
     }
@@ -267,7 +279,8 @@ public class Plugin : BasePlugin
 
         var keyed = contacts.Select(c =>
         {
-            var priority = GetPriority(c, out var joinable);
+            var priority = GetPriority(c, out var join);
+            var joinable = join == JoinState.Join;
             var inGroup = mode == JoinableGrouping.SeparateGroup && joinable;
             var groupPriority = inGroup ? JOINABLE_PRIORITY.Value : priority;
             return (contact: c, priority, groupPriority, joinable, inGroup);
@@ -295,9 +308,9 @@ public class Plugin : BasePlugin
         return ordered.Select(x => x.contact).ToList();
     }
 
-    private static int GetPriority(ContactItem c, out bool joinable)
+    private static int GetPriority(ContactItem c, out JoinState join)
     {
-        joinable = false;
+        join = JoinState.None;
         try
         {
             var status = c.Data.CurrentStatus?.OnlineStatus ?? OnlineStatus.Offline;
@@ -316,7 +329,18 @@ public class Plugin : BasePlugin
             // Place contact requests above Sociable Players
             if (CONTACT_REQUEST_ORDER.Value != -1) if (c.Data.Contact.IsContactRequest) return CONTACT_REQUEST_ORDER.Value;
 
-            joinable = c.Data.CurrentSessionInfo != null;
+            var session = c.Data.CurrentSessionInfo;
+            if (session != null)
+            {
+                // Same as the game's Join button: a session exists, it's compatible, and it isn't our own.
+                if (session.IsCompatible() && session.HostUserSessionId != c.Cloud.Status.UserSessionId)
+                    join = JoinState.Join;
+            }
+            else if (status != OnlineStatus.Offline)
+            {
+                // Same as the game's Ask to Join button: no session, but the contact is online.
+                join = JoinState.AskToJoin;
+            }
 
             return status switch
             {
@@ -331,7 +355,7 @@ public class Plugin : BasePlugin
         }
         catch
         {
-            joinable = false;
+            join = JoinState.None;
             return 0;
         }
     }

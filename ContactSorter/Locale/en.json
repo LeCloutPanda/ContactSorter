@@ -60,6 +60,15 @@
     "Settings.dev.lecloutpanda.contactsorter.Orders.OfflinePriority.Description": "Offline priority (Default is 0).",
 
     "Settings.dev.lecloutpanda.contactsorter.Misc.PinnedContacts": "Pinned Contacts",
-    "Settings.dev.lecloutpanda.contactsorter.Misc.PinnedContacts.Description": "',' Seperated list of U-UserIds or Usernames that you want pinned based on PINNED_PRIORITY."
+    "Settings.dev.lecloutpanda.contactsorter.Misc.PinnedContacts.Description": "',' Seperated list of U-UserIds or Usernames that you want pinned based on PINNED_PRIORITY.",
+
+    "Settings.dev.lecloutpanda.contactsorter.Toggles.CreateContactsInBatches.Enabled": "Create Contacts in Batches",
+    "Settings.dev.lecloutpanda.contactsorter.Toggles.CreateContactsInBatches.Description": "Batch out the creation of Contact items into groups with adjustable update delay between batches.",
+
+    "Settings.dev.lecloutpanda.contactsorter.Misc.BatchCount": "Creation Batch Count",
+    "Settings.dev.lecloutpanda.contactsorter.Misc.BatchCount.Description": "How many Contact items are generated per batch (Default is 5).",
+    
+    "Settings.dev.lecloutpanda.contactsorter.Misc.UpdateDelay": "Creation Update Delay",
+    "Settings.dev.lecloutpanda.contactsorter.Misc.UpdateDelay.Description": "How many Updates till the next batch is processed (Default/Min is 1)."
   }
 }
